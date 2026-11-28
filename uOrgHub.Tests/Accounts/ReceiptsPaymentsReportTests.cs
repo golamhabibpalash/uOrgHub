@@ -414,4 +414,23 @@ public class ReceiptsPaymentsReportTests
         sep30.TotalDebit.Should().Be(0m, "the reversal entry is not new activity");
         sep30.Rows.Items.Single().Reversal.Should().Be("Reversal");
     }
+
+    [Fact]
+    public async Task Day_book_can_hide_a_reversed_voucher_and_its_reversal()
+    {
+        using var ctx = NewContext();
+        SeedAccounts(ctx);
+        SeedVoucherEntry(ctx, "DR-OTHER", new DateTime(2026, 9, 22), VoucherType.Debit, ConveyanceId, BankId, 1000m, SiteAId);
+        SeedVoucherEntry(ctx, "DR-000671", new DateTime(2026, 9, 22), VoucherType.Debit, ConveyanceId, CashId, 500m, SiteAId);
+        SeedReversal(ctx, "DR-000671", new DateTime(2026, 9, 30));
+        SeedVoucherEntry(ctx, "DR-000900", new DateTime(2026, 9, 22), VoucherType.Debit, ConveyanceId, CashId, 560m, SiteAId);
+        var page = new uOrgHub.Shared.Models.PaginationRequest { Page = 1, PageSize = 50 };
+
+        var dayBook = await new AccountingReportService(ctx).GetDayBookAsync(
+            new DayBookFilterDto(null, null, null, HideReversed: true), page);
+
+        dayBook.Rows.Items.Select(r => r.EntryNumber).Should().BeEquivalentTo("DR-OTHER", "DR-000900");
+        dayBook.Rows.TotalCount.Should().Be(2);
+        dayBook.TotalDebit.Should().Be(1560m);
+    }
 }

@@ -106,7 +106,12 @@ public record AccountLedgerGroupDto(
 public record DayBookFilterDto(
     DateTime? DateFrom,
     DateTime? DateTo,
-    string? Type
+    string? Type,
+    /// <summary>
+    /// Leaves out both sides of every "Correct this voucher" pair — the reversed original and the
+    /// mirror entry that undid it — so the register shows only entries that still stand.
+    /// </summary>
+    bool HideReversed = false
 );
 
 public record DayBookRowDto(

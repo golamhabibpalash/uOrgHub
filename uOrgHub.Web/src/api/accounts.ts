@@ -1375,6 +1375,7 @@ export const getDayBook = (params: {
   dateFrom?: string;
   dateTo?: string;
   type?: string;
+  hideReversed?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;

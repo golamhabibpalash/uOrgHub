@@ -425,6 +425,10 @@ public class AccountingReportService : IAccountingReportService
             };
         }
 
+        if (filter.HideReversed)
+            query = query.Where(j => !_db.Set<Voucher>().Any(v => !v.IsDeleted && v.Status == VoucherStatus.Reversed
+                && (v.JournalEntryId == j.Id || v.ReversalJournalEntryId == j.Id)));
+
         var totalCount = await query.CountAsync();
 
         var rows = await query

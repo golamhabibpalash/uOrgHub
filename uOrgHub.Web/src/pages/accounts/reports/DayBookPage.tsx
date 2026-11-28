@@ -37,6 +37,9 @@ export default function DayBookPage() {
   const paramFrom = searchParams.get("from") ?? "";
   const paramTo = searchParams.get("to") ?? "";
   const paramType = (searchParams.get("type") as DayBookType | "") || "";
+  // Reversed vouchers and their reversal entries are hidden unless the reader asks to see them,
+  // so the URL only carries the non-default "show" state.
+  const hideReversed = searchParams.get("showReversed") !== "true";
 
   const dg = useDataGrid({
     defaultSortBy: "entryDate",
@@ -49,12 +52,13 @@ export default function DayBookPage() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["report-day-book", ...dg.queryKey, paramFrom, paramTo, paramType],
+    queryKey: ["report-day-book", ...dg.queryKey, paramFrom, paramTo, paramType, hideReversed],
     queryFn: () =>
       getDayBook({
         ...(paramFrom && { dateFrom: paramFrom }),
         ...(paramTo && { dateTo: paramTo }),
         ...(paramType && { type: paramType }),
+        hideReversed,
         ...dg.queryParams,
       }),
     // Keeps the previous page on screen while the next one loads, so typing in the search box
@@ -89,7 +93,7 @@ export default function DayBookPage() {
         : paramTo
           ? `Up to ${dateFmt(paramTo)}`
           : "";
-  const subtitle = [rangePart, paramType ? typeLabel[paramType] : ""].filter(Boolean).join(" · ") ||
+  const subtitle = [rangePart, paramType ? typeLabel[paramType] : "", hideReversed ? "Reversed entries hidden" : ""].filter(Boolean).join(" · ") ||
     "All journal entries in the register";
 
   /** Overwrites (replace) the URL query string with the given entries, keeping document-navigation clean. */
@@ -107,6 +111,7 @@ export default function DayBookPage() {
       from: paramFrom || undefined,
       to: paramTo || undefined,
       type: paramType || undefined,
+      showReversed: hideReversed ? undefined : "true",
       pageSize: String(dg.pageSize),
       search: dg.search || undefined,
       sortBy: dg.sortBy,
@@ -146,7 +151,7 @@ export default function DayBookPage() {
   };
 
   function resetFilters() {
-    persist(buildEntries({ from: undefined, to: undefined, type: undefined, page: "1" }));
+    persist(buildEntries({ from: undefined, to: undefined, type: undefined, showReversed: undefined, page: "1" }));
     dg.resetPage();
   }
 
@@ -264,7 +269,16 @@ export default function DayBookPage() {
           <option value="JV">Journal (JV)</option>
         </select>
       </div>
-      {(paramFrom || paramTo || paramType) && (
+      <label className="flex items-center gap-2 text-sm text-gray-600 py-1.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          className="rounded border-gray-300 text-primary-500 focus:ring-primary-500"
+          checked={hideReversed}
+          onChange={(e) => setFilter("showReversed", e.target.checked ? "" : "true")}
+        />
+        Hide reversed entries
+      </label>
+      {(paramFrom || paramTo || paramType || !hideReversed) && (
         <button onClick={resetFilters} className="px-4 py-2 text-sm border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-500">
           Clear
         </button>
@@ -284,6 +298,7 @@ export default function DayBookPage() {
             ...(paramFrom && { dateFrom: paramFrom }),
             ...(paramTo && { dateTo: paramTo }),
             ...(paramType && { type: paramType }),
+            hideReversed,
           },
           filename: "DayBook.pdf",
         })
@@ -351,9 +366,11 @@ export default function DayBookPage() {
               <span className="text-sm font-semibold tabular-nums text-gray-900">{fmt(report?.totalCredit ?? 0)}</span>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400">
-            Reversed vouchers and their reversal entries are listed but not included in the totals.
-          </p>
+          {!hideReversed && (
+            <p className="text-[11px] text-gray-400">
+              Reversed vouchers and their reversal entries are listed but not included in the totals.
+            </p>
+          )}
         </div>
       )}
     </ReportLayout>

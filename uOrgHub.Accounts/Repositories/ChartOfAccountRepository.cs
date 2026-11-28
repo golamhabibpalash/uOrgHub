@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using uOrgHub.Accounts.Models.Entities;
 using uOrgHub.Accounts.Models.Enums;
 using uOrgHub.Shared.Data;
+using uOrgHub.Shared.Exceptions;
 using uOrgHub.Shared.Extensions;
 using uOrgHub.Shared.Models;
 
@@ -69,8 +70,11 @@ public class ChartOfAccountRepository : IChartOfAccountRepository
     public async Task<bool> ExistsAsync(Guid id)
         => await BaseQuery().AnyAsync(x => x.Id == id);
 
+    // The unique index on AccountCode covers soft-deleted rows too, so code checks and code
+    // generation must look at every row — not just live ones — or a deleted account's code gets
+    // handed out again and the insert fails with a 23505 unique violation.
     public async Task<bool> CodeExistsAsync(string code, Guid? excludeId = null)
-        => await BaseQuery().AnyAsync(x => x.AccountCode == code && (excludeId == null || x.Id != excludeId));
+        => await _context.Set<ChartOfAccount>().AnyAsync(x => x.AccountCode == code && (excludeId == null || x.Id != excludeId));
 
     public async Task<bool> CustomCodeExistsAsync(string customCode, Guid? excludeId = null)
         => await BaseQuery().AnyAsync(x => x.CustomCode == customCode && (excludeId == null || x.Id != excludeId));
@@ -85,7 +89,7 @@ public class ChartOfAccountRepository : IChartOfAccountRepository
         if (string.IsNullOrEmpty(group)) return "000001";
 
         var prefix = group;
-        var taken = await BaseQuery()
+        var taken = await _context.Set<ChartOfAccount>()
             .Where(x => x.AccountCode.StartsWith(prefix) && x.AccountCode.Length == prefix.Length + 2)
             .Select(x => x.AccountCode)
             .ToListAsync();
@@ -100,7 +104,7 @@ public class ChartOfAccountRepository : IChartOfAccountRepository
                 return $"{prefix}{i:D2}";
         }
 
-        return $"{prefix}99";
+        throw new AppException($"No account codes left in group {prefix} (all {prefix}01–{prefix}99 are used, including deleted accounts).");
     }
 
     public async Task<AccountGroupType?> GetAccountGroupTypeAsync(Guid accountGroupId)

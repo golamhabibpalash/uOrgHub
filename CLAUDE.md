@@ -37,7 +37,7 @@ A few rules to keep front of mind:
   `modelBuilder.Entity<Vendor>().HasOne<ChartOfAccount>().WithMany().HasForeignKey(...)` (the
   generic overload needs no navigation property on the Shared side).
 - FluentValidation package versions differ per module: MediatR is unified at 12.4.1, but
-  FluentValidation is 11.9.x everywhere except Accounts/Procurement/Projects/Tests (12.1.1), and
+  FluentValidation is 11.9.x everywhere except Accounts/Procurement/Projects/Sms/Tests (12.1.1), and
   Riok.Mapperly is 3.6.0 in Shared/Inventory vs 4.3.1 elsewhere — match the local `.csproj`
   when adding refs or you'll get `NU1605`.
 - `ValidationBehavior` validates the MediatR request **and every nested property that has a
@@ -90,7 +90,7 @@ uOrgHub.{Module}/
 > Not every module is CQRS. `uOrgHub.Settings` (and parts of `uOrgHub.Auth`) still use the
 > **older Service+Repository pattern** (`Services/I{X}Service.cs` + `{X}Service.cs`, no
 > `Features/`). When extending those, match their existing style; use CQRS/MediatR only for the
-> modules that already have a `Features/` folder (HR, Accounts, Inventory, Procurement, Projects).
+> modules that already have a `Features/` folder (HR, Accounts, Inventory, Procurement, Projects, Sms).
 
 Controllers live in `uOrgHub.API/Controllers/{Module}/`, inherit `BaseController`, are
 `[Authorize]` by default, route as `api/v1/[controller]` with `{id:guid}` constraints, return

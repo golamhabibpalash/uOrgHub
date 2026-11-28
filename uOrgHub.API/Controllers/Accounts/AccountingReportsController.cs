@@ -171,7 +171,7 @@ public class AccountingReportsController : BaseController
     public async Task<IActionResult> GetDayBookPdf([FromQuery] DayBookFilterDto filter)
     {
         var (rows, totalDebit, totalCredit) = await GetAllDayBookRowsAsync(filter);
-        var bytes = DayBookPdfDocument.Build(rows, totalDebit, totalCredit, filter.DateFrom, filter.DateTo);
+        var bytes = DayBookPdfDocument.Build(rows, totalDebit, totalCredit, filter.DateFrom, filter.DateTo, filter.HideReversed);
         return File(bytes, "application/pdf", PdfFileName("DayBook"));
     }
 

@@ -5,7 +5,7 @@ namespace uOrgHub.Accounts.Reporting.Pdf;
 
 public static class DayBookPdfDocument
 {
-    public static byte[] Build(List<DayBookRowDto> rows, decimal totalDebit, decimal totalCredit, DateTime? dateFrom, DateTime? dateTo)
+    public static byte[] Build(List<DayBookRowDto> rows, decimal totalDebit, decimal totalCredit, DateTime? dateFrom, DateTime? dateTo, bool hideReversed = false)
     {
         var columns = new List<PdfColumn<DayBookRowDto>>
         {
@@ -27,7 +27,7 @@ public static class DayBookPdfDocument
             [6] = PdfFormat.Amount(totalCredit),
         };
 
-        return ReportPdfPage.Generate("Day Book", null, dateFrom, dateTo,
+        return ReportPdfPage.Generate("Day Book", hideReversed ? "Reversed entries hidden" : null, dateFrom, dateTo,
             content => PdfTable.Render(content, rows, columns, totals));
     }
 }
