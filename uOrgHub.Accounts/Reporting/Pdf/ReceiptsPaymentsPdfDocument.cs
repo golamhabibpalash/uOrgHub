@@ -61,7 +61,8 @@ public static class ReceiptsPaymentsPdfDocument
                             .FontSize(7.5f).FontColor(Colors.Grey.Darken1);
                     }
                     notes.Item().Text(
-                        "Every journal entry in the period (cancelled excluded), classified by its voucher — Credit voucher = " +
+                        "Every journal entry in the period (cancelled excluded, and a corrected voucher left out together with " +
+                        "its reversal — as in the Day Book), classified by its voucher — Credit voucher = " +
                         "receipt, Debit voucher = payment, Contra voucher = transfer. Manual entries with no voucher use " +
                         "cash/bank account movement.")
                         .FontSize(7.5f).FontColor(Colors.Grey.Darken1);

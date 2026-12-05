@@ -336,7 +336,8 @@ export default function ReceiptsPaymentsPage() {
             </p>
           )}
           <p className="text-xs text-gray-400">
-            Every journal entry in the period (cancelled excluded), classified by its voucher —
+            Every journal entry in the period (cancelled excluded, and a corrected voucher left out
+            together with its reversal — as in the Day Book), classified by its voucher —
             Credit voucher = receipt, Debit voucher = payment, Contra voucher = transfer. Manual
             entries with no voucher use cash/bank account movement.
           </p>

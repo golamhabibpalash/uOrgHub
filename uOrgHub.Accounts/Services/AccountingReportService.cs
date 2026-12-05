@@ -772,30 +772,30 @@ public class AccountingReportService : IAccountingReportService
         var dateFrom = (filter.DateFrom ?? DateTime.UtcNow).Date;
         var dateToInclusive = (filter.DateTo ?? DateTime.UtcNow).Date.AddDays(1).AddTicks(-1);
 
-        // ── Journal entries in the period (same population as the Day Book).
-        var entries = await _db.Set<JournalEntry>()
+        // ── Journal entries that count, matching the Day Book's totals: a voucher undone by
+        // "Correct this voucher" is left out together with its mirror (reversal) entry, whichever
+        // periods the two fall in — the pair cancels out, and the replacement voucher carries the
+        // payment instead. Counting the mirror on its own date showed a later day's payments short
+        // by every earlier voucher corrected that day, and the original's day paid twice.
+        var countedEntries = _db.Set<JournalEntry>()
             .Where(j => !j.IsDeleted
                 && j.Status != JournalEntryStatus.Cancelled
-                && j.EntryDate >= dateFrom && j.EntryDate <= dateToInclusive)
+                && !_db.Set<Voucher>().Any(v => !v.IsDeleted && v.Status == VoucherStatus.Reversed
+                    && (v.JournalEntryId == j.Id || v.ReversalJournalEntryId == j.Id)));
+
+        // ── Journal entries in the period.
+        var entries = await countedEntries
+            .Where(j => j.EntryDate >= dateFrom && j.EntryDate <= dateToInclusive)
             .Select(j => new { j.Id, j.EntryNumber, j.EntryDate, j.Description })
             .ToListAsync();
         var entryIds = entries.Select(e => e.Id).ToList();
 
-        // ── Vouchers linked to those entries — these drive the classification. A corrected voucher
-        // owns two entries: its own (+amount) and the mirror posted by "Correct this voucher"
-        // (−amount, on the reversal date). Treating the mirror as the same voucher with the sign
-        // flipped keeps it in the voucher's own receipt/payment line instead of letting the
-        // manual-JV fallback read it as an unrelated receipt — which left payment totals unchanged.
-        var ownEntryVouchers = _db.Set<Voucher>()
+        // ── Vouchers linked to those entries — these drive the classification. (Reversal entries
+        // are already excluded above, so each counted entry links to at most its own voucher.)
+        var vouchers = await _db.Set<Voucher>()
             .Where(v => !v.IsDeleted && v.JournalEntryId != null && entryIds.Contains(v.JournalEntryId.Value))
-            .Select(v => new { Voucher = v, EntryId = v.JournalEntryId!.Value, Sign = 1m });
-        var reversalEntryVouchers = _db.Set<Voucher>()
-            .Where(v => !v.IsDeleted && v.ReversalJournalEntryId != null && entryIds.Contains(v.ReversalJournalEntryId.Value))
-            .Select(v => new { Voucher = v, EntryId = v.ReversalJournalEntryId!.Value, Sign = -1m });
-
-        var vouchers = (await ownEntryVouchers.ToListAsync()).Concat(await reversalEntryVouchers.ToListAsync())
-            .Select(x => new { x.EntryId, x.Sign, x.Voucher.Id })
-            .ToList();
+            .Select(v => new { EntryId = v.JournalEntryId!.Value, v.Id })
+            .ToListAsync();
         var voucherIds = vouchers.Select(x => x.Id).Distinct().ToList();
         var voucherDetails = (await _db.Set<Voucher>()
             .Where(v => voucherIds.Contains(v.Id))
@@ -825,7 +825,7 @@ public class AccountingReportService : IAccountingReportService
                 var d = voucherDetails[link.Id];
                 return new
                 {
-                    d.VoucherType, Amount = d.Amount * link.Sign, d.CostCenterId, d.CostCenterCode, d.CostCenterName,
+                    d.VoucherType, d.Amount, d.CostCenterId, d.CostCenterCode, d.CostCenterName,
                     d.ProjectId, d.DebitAccountId, d.DebitAccountCode, d.DebitAccountName,
                     d.CreditAccountId, d.CreditAccountCode, d.CreditAccountName,
                 };
@@ -861,9 +861,13 @@ public class AccountingReportService : IAccountingReportService
         // ── Journal-entry lines: cash/bank lines up to the period end (for the balances section),
         // plus every line of the voucher-less entries in the period (for the JV fallback).
         // A Contains over an empty list simply matches nothing, so the guards are only to skip work.
+        // Balances skip reversed vouchers and their reversals too, so the section's period
+        // receipts/payments agree with the portions above; a pair nets to zero, so once both entries
+        // are on or before the period end the closing balance equals the ledger's.
+        var countedEntryIds = countedEntries.Select(j => j.Id);
         var balanceLines = await _db.Set<JournalEntryLine>()
             .Where(l => !l.IsDeleted && cashIdList.Contains(l.AccountId)
-                && !l.JournalEntry.IsDeleted && l.JournalEntry.Status != JournalEntryStatus.Cancelled
+                && countedEntryIds.Contains(l.JournalEntryId)
                 && l.JournalEntry.EntryDate <= dateToInclusive)
             .Select(l => new { l.AccountId, l.DebitAmount, l.CreditAmount, l.JournalEntry.EntryDate })
             .ToListAsync();
@@ -994,7 +998,7 @@ public class AccountingReportService : IAccountingReportService
             }
         }
 
-        // A voucher and its reversal inside the same period net to zero — nothing moved, so no row.
+        // An account whose movements net to zero in the period has nothing to show, so no row.
         List<ReceiptsPaymentsGroupDto> BuildGroups(Dictionary<(Guid Cc, Guid Acct), decimal> map) => map
             .Where(kv => kv.Value != 0)
             .GroupBy(kv => kv.Key.Cc)

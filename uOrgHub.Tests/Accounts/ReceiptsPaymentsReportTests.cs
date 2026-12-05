@@ -356,7 +356,7 @@ public class ReceiptsPaymentsReportTests
     }
 
     [Fact]
-    public async Task A_reversal_in_a_later_period_reduces_that_periods_payments_and_leaves_the_original_period_alone()
+    public async Task A_voucher_corrected_in_a_later_period_drops_out_of_both_periods_like_the_day_book()
     {
         using var ctx = NewContext();
         SeedAccounts(ctx);
@@ -369,9 +369,35 @@ public class ReceiptsPaymentsReportTests
         var september = await service.GetReceiptsPaymentsAsync(
             new ReceiptsPaymentsFilterDto(new DateTime(2026, 9, 1), new DateTime(2026, 9, 30), null, null, null));
 
-        august.TotalPayments.Should().Be(500m, "an already-reported period is not rewritten");
-        september.TotalPayments.Should().Be(60m, "−500 reversal + 560 correction");
+        august.TotalPayments.Should().Be(0m, "the reversed voucher no longer counts, as in the Day Book");
+        september.TotalPayments.Should().Be(560m, "only the correction; the reversal entry is not new activity");
         september.TotalReceiptsExclTransfers.Should().Be(0m);
+        september.Balances.Single(b => b.AccountName == "Cash").Payments.Should().Be(560m,
+            "the cash section skips the reversed pair too, so it agrees with the payments above");
+    }
+
+    [Fact]
+    public async Task A_replacement_back_dated_to_the_original_day_is_not_paid_twice_and_the_reversal_day_is_not_short()
+    {
+        // The cfelbd-dev case: corrected on a later day, replacement moved back to the original date.
+        using var ctx = NewContext();
+        SeedAccounts(ctx);
+        SeedVoucherEntry(ctx, "DR-1", new DateTime(2026, 8, 5), VoucherType.Debit, ConveyanceId, CashId, 500m, SiteAId);
+        SeedVoucherEntry(ctx, "DR-9", new DateTime(2026, 9, 10), VoucherType.Debit, ConveyanceId, CashId, 1000m, SiteAId);
+        SeedReversal(ctx, "DR-1", new DateTime(2026, 9, 10));
+        SeedVoucherEntry(ctx, "DR-2", new DateTime(2026, 8, 5), VoucherType.Debit, ConveyanceId, CashId, 560m, SiteAId);
+        var service = new AccountingReportService(ctx);
+
+        var august = await service.GetReceiptsPaymentsAsync(August2026);
+        var sep10 = await service.GetReceiptsPaymentsAsync(
+            new ReceiptsPaymentsFilterDto(new DateTime(2026, 9, 10), new DateTime(2026, 9, 10), null, null, null));
+        var sep10DayBook = await service.GetDayBookAsync(
+            new DayBookFilterDto(new DateTime(2026, 9, 10), new DateTime(2026, 9, 10), "DR"),
+            new uOrgHub.Shared.Models.PaginationRequest { Page = 1, PageSize = 50 });
+
+        august.TotalPayments.Should().Be(560m, "the replacement only — the reversed original is left out");
+        sep10.TotalPayments.Should().Be(1000m, "that day's own voucher, not reduced by the reversal entry");
+        sep10.TotalPayments.Should().Be(sep10DayBook.TotalDebit, "the cash book agrees with the Day Book's DR total");
     }
 
     [Fact]
