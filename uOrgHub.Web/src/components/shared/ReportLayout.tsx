@@ -19,6 +19,11 @@ interface ReportLayoutProps {
   /** A page-specific action (e.g. "Add Vendor") rendered before the Print/Columns buttons, so a
    * plain list page can get this layout's print/column-picker without losing its create button. */
   headerActions?: React.ReactNode;
+  /** Paper orientation for Print. Landscape fixes the sheet to A4 landscape and lays the print
+   * document out at that width, so side-by-side layouts (e.g. Receipts & Payments, which mirrors the
+   * two-column cash book) stay side by side on paper. Defaults to portrait, leaving the size to the
+   * print dialog as before. */
+  orientation?: "portrait" | "landscape";
 }
 
 interface PrintColumn {
@@ -37,6 +42,7 @@ export default function ReportLayout({
   onExportPdf,
   exportingPdf,
   headerActions,
+  orientation = "portrait",
 }: ReportLayoutProps) {
   const printRef = useRef<HTMLDivElement>(null);
   const columnMenuRef = useRef<HTMLDivElement>(null);
@@ -147,8 +153,10 @@ export default function ReportLayout({
     iframe.style.top = "-100000px";
     iframe.style.left = "0";
     // A4 width less the 12mm @page margins: the print document is laid out off-screen at the
-    // width it will have on paper, so tables marked data-page-totals can be measured into pages.
-    iframe.style.width = "186mm";
+    // width it will have on paper, so tables marked data-page-totals can be measured into pages
+    // and width-based (responsive) layouts resolve as they will print.
+    const landscape = orientation === "landscape";
+    iframe.style.width = landscape ? "273mm" : "186mm";
     iframe.style.height = "0";
     iframe.style.border = "none";
     iframe.setAttribute("aria-hidden", "true");
@@ -207,6 +215,7 @@ export default function ReportLayout({
               margin: 12mm;
               @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 9px; color: #6b7280; }
             }
+            ${landscape ? "@page { size: A4 landscape; }" : ""}
 
             /* Forces backgrounds/colours to print at full strength regardless of the browser's
                "print backgrounds" default (usually off) or any ink-saving heuristic. */
@@ -313,13 +322,13 @@ export default function ReportLayout({
                 var tables = document.querySelectorAll('table[data-page-totals]');
                 if (!tables.length) return;
 
-                // Pages are planned for A4 portrait, so the sheet is fixed to that size.
+                // Pages are planned for A4 in the report's orientation, so the sheet is fixed to that size.
                 var size = document.createElement('style');
-                size.textContent = '@page { size: A4 portrait; }';
+                size.textContent = '@page { size: A4 ${landscape ? "landscape" : "portrait"}; }';
                 document.head.appendChild(size);
 
                 var probe = document.createElement('div');
-                probe.style.cssText = 'position:absolute;visibility:hidden;width:1px;height:273mm;';
+                probe.style.cssText = 'position:absolute;visibility:hidden;width:1px;height:${landscape ? "186mm" : "273mm"};';
                 document.body.appendChild(probe);
                 var pageH = probe.getBoundingClientRect().height; // A4 height less 12mm margins
                 document.body.removeChild(probe);
@@ -435,7 +444,7 @@ export default function ReportLayout({
       </html>
     `);
     printDoc.close();
-  }, [title, subtitle, discoverColumns, immediateEnabled, company]);
+  }, [title, subtitle, discoverColumns, immediateEnabled, company, orientation]);
 
   return (
     <div>

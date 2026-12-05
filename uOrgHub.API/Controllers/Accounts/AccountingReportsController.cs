@@ -283,7 +283,8 @@ public class AccountingReportsController : BaseController
     public async Task<IActionResult> GetReceiptsPaymentsPdf([FromQuery] ReceiptsPaymentsFilterDto filter)
     {
         var result = await _reportService.GetReceiptsPaymentsAsync(filter);
-        var bytes = ReceiptsPaymentsPdfDocument.Build(result, filter.DateFrom, filter.DateTo);
+        var scoped = filter.CostCenterId.HasValue || filter.ProjectId.HasValue;
+        var bytes = ReceiptsPaymentsPdfDocument.Build(result, filter.DateFrom, filter.DateTo, scoped);
         return File(bytes, "application/pdf", PdfFileName("ReceiptsPayments"));
     }
 }

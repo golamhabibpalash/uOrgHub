@@ -210,7 +210,8 @@ npm run build    # tsc -b && vite build
 npm run lint     # eslint .
 ```
 There is no frontend unit-test runner (`playwright` is a dependency but only for browser
-automation). All automated tests are backend xUnit in `uOrgHub.Tests`.
+automation). All automated tests are backend xUnit in `uOrgHub.Tests`, one folder per module
+(`Accounts/`, `Auth/`, `HR/`, `Projects/`, `Shared/`, `Sms/`); put new tests in the matching folder.
 
 EF Core migrations (live in `uOrgHub.Shared/Data/Migrations/`, applied automatically on API
 startup via `db.Database.Migrate()` in `Program.cs`, followed by `IAuthSeeder` and
@@ -221,7 +222,8 @@ dotnet ef migrations add Add{Module}Module \
   --startup-project uOrgHub.API/uOrgHub.API.csproj \
   --output-dir Data/Migrations
 ```
-Never edit migration files by hand.
+Never edit migration files by hand. There is no local tool manifest (`.config/dotnet-tools.json`),
+so `dotnet ef` must be the globally installed `dotnet-ef` tool (8.x, to match EF Core 8).
 
 - SDK is pinned by `global.json` (8.0.400, rollForward latestPatch).
 - `dotnet test` needs **no database** — `uOrgHub.Tests/TestDb.cs` uses EF InMemory. The API

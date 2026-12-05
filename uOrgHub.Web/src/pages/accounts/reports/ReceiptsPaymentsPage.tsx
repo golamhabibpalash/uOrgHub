@@ -24,7 +24,7 @@ const dateFmt = (d: string) => new Date(d).toLocaleDateString("en-BD");
 /** One cost-center group with its counterpart-account rows and a subtotal line. */
 function GroupBlock({ group }: { group: ReceiptsPaymentsGroup }) {
   return (
-    <div className="border border-gray-100 rounded-lg overflow-hidden">
+    <div className="border border-gray-100 rounded-lg overflow-hidden break-inside-avoid">
       <div className="flex items-center justify-between bg-gray-50 px-3 py-1.5">
         <span className="text-xs font-medium text-gray-600">
           {group.costCenterCode ? `${group.costCenterCode} · ` : ""}
@@ -146,6 +146,7 @@ export default function ReceiptsPaymentsPage() {
     <ReportLayout
       title="Receipts & Payments Statement"
       subtitle={subtitle}
+      orientation="landscape"
       filters={filters}
       loading={isLoading}
       onExportPdf={() =>
@@ -175,7 +176,9 @@ export default function ReceiptsPaymentsPage() {
                 journal entries exist for these dates in the Day Book.
               </div>
             )}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Receipts | Payments side by side, like the physical cash book — also on paper,
+              whatever the print width resolves to. */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 print:grid-cols-2 gap-5">
             {/* ── Left portion: Receipts ─────────────────────────────── */}
             <section className="border border-gray-200 rounded-xl overflow-hidden">
               <div className="bg-green-50 px-4 py-2 border-b border-green-100">
@@ -273,7 +276,7 @@ export default function ReceiptsPaymentsPage() {
           </div>
 
           {/* ── Bottom portion: Cash & bank balances ─────────────────── */}
-          <section className="border border-gray-200 rounded-xl overflow-hidden">
+          <section className="border border-gray-200 rounded-xl overflow-hidden break-inside-avoid">
             <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
               <h3 className="text-sm font-semibold text-gray-700">Cash & bank balances</h3>
             </div>

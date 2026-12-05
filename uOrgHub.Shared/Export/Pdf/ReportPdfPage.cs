@@ -10,18 +10,21 @@ namespace uOrgHub.Shared.Export.Pdf;
 /// </summary>
 public static class ReportPdfPage
 {
+    /// <param name="landscape">Lays the report out on A4 landscape — for side-by-side layouts (e.g.
+    /// Receipts &amp; Payments, which mirrors the two-column physical cash book). Portrait by default.</param>
     public static byte[] Generate(
         string title,
         string? subtitle,
         DateTime? dateFrom,
         DateTime? dateTo,
-        Action<IContainer> composeContent)
+        Action<IContainer> composeContent,
+        bool landscape = false)
     {
         var document = Document.Create(container =>
         {
             container.Page(page =>
             {
-                page.Size(PageSizes.A4);
+                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
                 page.Margin(30);
                 page.DefaultTextStyle(x => x.FontSize(9));
 
