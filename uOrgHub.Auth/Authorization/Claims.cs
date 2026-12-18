@@ -162,6 +162,8 @@ public static class Claims
             public const string Edit = "Settings.ValidationRules.Edit";
             public const string Delete = "Settings.ValidationRules.Delete";
         }
+        /// <summary>See the nightly backup's status and history (read-only).</summary>
+        public static class Backups { public const string View = "Settings.Backups.View"; }
     }
 
     public static class Sms

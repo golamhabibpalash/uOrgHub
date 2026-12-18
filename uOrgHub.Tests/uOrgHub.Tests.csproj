@@ -34,6 +34,7 @@
     <ProjectReference Include="..\uOrgHub.Procurement\uOrgHub.Procurement.csproj" />
     <ProjectReference Include="..\uOrgHub.Projects\uOrgHub.Projects.csproj" />
     <ProjectReference Include="..\uOrgHub.Sms\uOrgHub.Sms.csproj" />
+    <ProjectReference Include="..\uOrgHub.Settings\uOrgHub.Settings.csproj" />
   </ItemGroup>
 
 </Project>

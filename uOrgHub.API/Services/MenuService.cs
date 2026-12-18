@@ -103,6 +103,7 @@ public class MenuService : IMenuService
         {
             new("settings-system", "System Settings", "Sliders", "/settings/system", Claims.Settings.SystemSettings.View, null, "system", null),
             new("settings-validation", "Validation Rules", "CheckSquare", "/settings/validation-rules", Claims.Settings.ValidationRules.View, null, "system", null),
+            new("settings-backups", "Backups", "DatabaseBackup", "/settings/backups", Claims.Settings.Backups.View, null, "system", null),
         }),
     ];
 

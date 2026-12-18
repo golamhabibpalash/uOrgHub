@@ -18,6 +18,16 @@ containers are *not* backed up — they are rebuilt from git by `deploy.sh`.
 
 Current setup: `cfelbd-dev` on 62.84.181.246 → backup server 217.216.112.54.
 
+## In the app: Settings → Backups
+
+A read-only page (claim `Settings.Backups.View`, Admin has it) shows health,
+last and next run, retention and the history. The API reads `history.log` and
+`backup-info.env` from the backup folder, which `deploy/docker-compose.yml`
+mounts read-only at `/app/backups`. The folder is `BACKUP_DIR` in the instance
+env, defaulting to `/var/backups/uorghub/<COMPOSE_PROJECT_NAME>`, which is the
+default `LOCAL_DIR`. The archives in that folder are never read or served.
+There is deliberately no "back up now" button and no download.
+
 ## Everyday commands (app server, as root)
 
 ```bash

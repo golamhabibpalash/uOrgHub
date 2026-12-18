@@ -92,6 +92,8 @@ AccuracySec=1min
 [Install]
 WantedBy=timers.target
 EOF
+# The app's Backups page reads the schedule from here; refresh it now that it may have changed.
+"$BIN_DIR/backup.sh" "$INSTANCE" --write-info
 systemctl daemon-reload
 systemctl enable --now "$UNIT.timer" > /dev/null
 systemctl restart "$UNIT.timer"

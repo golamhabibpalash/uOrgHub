@@ -71,3 +71,41 @@ export const updateValidationRule = (id: string, data: Partial<ValidationRule>) 
 
 export const deleteValidationRule = (id: string) =>
   apiClient.delete<ApiResponse<null>>(`validation-rules/${id}`);
+
+// ── Backups (read-only status of the nightly backup, deploy/backup) ─────────
+export type BackupHealth = "Healthy" | "Overdue" | "Failed" | "NoRunsYet" | "NotConfigured";
+
+export interface BackupRun {
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationSeconds: number | null;
+  status: "OK" | "PARTIAL" | "FAILED" | string;
+  archive: string;
+  size: string;
+  dbDumpSize: string;
+  uploadFiles: number | null;
+  offsite: string;
+  prunedLocal: number;
+  prunedOffsite: number;
+  checksum: string;
+  message: string;
+}
+
+export interface BackupStatus {
+  health: BackupHealth;
+  message: string;
+  instance: string | null;
+  scheduleTime: string | null;
+  scheduleTimeZone: string | null;
+  nextRunAt: string | null;
+  retentionDays: number | null;
+  localRetentionDays: number | null;
+  offsiteEnabled: boolean;
+  offsiteHost: string | null;
+  lastRun: BackupRun | null;
+  lastSuccessfulRun: BackupRun | null;
+  runs: BackupRun[];
+}
+
+export const getBackupStatus = () =>
+  apiClient.get<ApiResponse<BackupStatus>>("backups/status");

@@ -18,6 +18,7 @@
 #      backup.sh <instance>              run a backup now
 #      backup.sh <instance> --no-remote  local archive only (no upload, no remote prune)
 #      backup.sh <instance> --history    show the backup history
+#      backup.sh <instance> --write-info refresh backup-info.env (schedule/retention for the app)
 #
 #  Settings: /etc/uorghub-backup/<instance>.conf   (see backup.conf.example)
 #  Scheduled by: uorghub-backup-<instance>.timer   (see install.sh)
@@ -36,6 +37,7 @@ MODE=run; DO_REMOTE_FLAG=1
 for arg in "$@"; do
   case "$arg" in
     --history)   MODE=history ;;
+    --write-info) MODE=info ;;
     --no-remote) DO_REMOTE_FLAG=0 ;;
     *) die "Unknown option: $arg" ;;
   esac
@@ -73,6 +75,24 @@ if [[ $MODE == history ]]; then
   exit 0
 fi
 
+# backup-info.env: the schedule and retention, for the app's Backups page (which sees
+# LOCAL_DIR read-only and cannot read this root-only config). Rewritten on every run.
+write_info() {
+  mkdir -p "$LOCAL_DIR"
+  cat > "$LOCAL_DIR/backup-info.env.tmp" <<INFO
+INSTANCE=$INSTANCE
+BACKUP_TIME=${BACKUP_TIME:-23:00}
+BACKUP_TZ=$BACKUP_TZ
+RETENTION_DAYS=$RETENTION_DAYS
+LOCAL_RETENTION_DAYS=$LOCAL_RETENTION_DAYS
+REMOTE_ENABLED=$REMOTE_ENABLED
+REMOTE_HOST=$REMOTE_HOST
+INFO
+  chmod 644 "$LOCAL_DIR/backup-info.env.tmp"
+  mv "$LOCAL_DIR/backup-info.env.tmp" "$LOCAL_DIR/backup-info.env"
+}
+if [[ $MODE == info ]]; then write_info; exit 0; fi
+
 [[ $EUID -eq 0 ]] || die "Run as root (needs docker and the volume's files)."
 [[ "$RETENTION_DAYS" =~ ^[0-9]+$ && "$RETENTION_DAYS" -ge 1 ]] || die "RETENTION_DAYS must be a whole number ≥ 1."
 [[ "$LOCAL_RETENTION_DAYS" =~ ^[0-9]+$ && "$LOCAL_RETENTION_DAYS" -ge 1 ]] || die "LOCAL_RETENTION_DAYS must be a whole number ≥ 1."
@@ -107,11 +127,12 @@ remote() { ssh "${SSH_OPTS[@]}" "$REMOTE_USER@$REMOTE_HOST" "$@"; }
 mkdir -p "$LOCAL_DIR"
 exec 9>"/run/lock/uorghub-backup-$INSTANCE.lock"
 flock -n 9 || die "Another backup of '$INSTANCE' is already running."
+write_info
 
 LOG_FILE="$LOCAL_DIR/backup.log"
-log() { local line; line="$(date '+%F %T %Z') [$INSTANCE] $*"; echo "$line"; echo "$line" >> "$LOG_FILE"; }
+log() { local line; line="$(date '+%F %T %:z') [$INSTANCE] $*"; echo "$line"; echo "$line" >> "$LOG_FILE"; }
 
-STARTED="$(date '+%F %T %Z')"
+STARTED="$(date '+%F %T %:z')"
 STAMP="$(date +%Y-%m-%d_%H%M%S)"
 NAME="${INSTANCE}_${STAMP}"
 ARCHIVE="$LOCAL_DIR/$NAME.tar"
@@ -124,7 +145,7 @@ human() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "${1}B"; }
 record() {  # status message
   local line
   line="$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
-    "$STARTED" "$(date '+%F %T %Z')" "$1" "$NAME.tar" "$SIZE" "$DB_SIZE" "$UPLOAD_FILES" \
+    "$STARTED" "$(date '+%F %T %:z')" "$1" "$NAME.tar" "$SIZE" "$DB_SIZE" "$UPLOAD_FILES" \
     "$REMOTE_STATUS" "$PRUNED_LOCAL" "$PRUNED_REMOTE" "$SHA" "$2")"
   [[ -s "$HISTORY_FILE" ]] || echo "$HISTORY_HEADER" > "$HISTORY_FILE"
   echo "$line" >> "$HISTORY_FILE"

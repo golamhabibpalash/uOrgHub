@@ -17,6 +17,7 @@ public static class SettingsServiceExtension
         services.AddScoped<ISystemSettingService, SystemSettingService>();
         services.AddScoped<IValidationRuleService, ValidationRuleService>();
         services.AddScoped<IValidationRuleEngine, ValidationRuleEngine>();
+        services.AddScoped<IBackupStatusService, BackupStatusService>();
 
         return services;
     }

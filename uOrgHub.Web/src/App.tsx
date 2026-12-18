@@ -116,6 +116,7 @@ import SafetyIncidentsPage from "./pages/projects/SafetyIncidentsPage";
 import RABillsPage from "./pages/projects/RABillsPage";
 import SystemSettingsPage from "./pages/settings/SystemSettingsPage";
 import ValidationRulesPage from "./pages/settings/ValidationRulesPage";
+import BackupsPage from "./pages/settings/BackupsPage";
 import { getCompanyStatus } from "./api/company";
 
 function LoadingScreen() {
@@ -271,6 +272,7 @@ export default function App() {
             <Route path="sms/gateways" element={<ProtectedRoute requiredClaim="Sms.Gateways.View"><SmsGatewaysPage /></ProtectedRoute>} />
             <Route path="settings/system" element={<SystemSettingsPage />} />
             <Route path="settings/validation-rules" element={<ValidationRulesPage />} />
+            <Route path="settings/backups" element={<ProtectedRoute requiredClaim="Settings.Backups.View"><BackupsPage /></ProtectedRoute>} />
             <Route path="settings" element={<Navigate to="/settings/system" replace />} />
             <Route path="profile" element={<MyProfilePage />} />
             <Route path="admin/theme" element={<ThemeSettingsPage />} />

@@ -55,6 +55,9 @@ services:
       - "127.0.0.1:${API_PORT:?}:8080"
     volumes:
       - uploads:/app/wwwroot/uploads
+      # Nightly backup folder (deploy/backup), read-only, for Settings → Backups: the API
+      # reads history.log + backup-info.env from it. Defaults to backup.sh's LOCAL_DIR.
+      - ${BACKUP_DIR:-/var/backups/uorghub/${COMPOSE_PROJECT_NAME}}:/app/backups:ro
     depends_on:
       db:
         condition: service_healthy
