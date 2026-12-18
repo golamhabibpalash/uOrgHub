@@ -1,0 +1,51 @@
+# =============================================================================
+#  uOrgHub backup settings for ONE instance.
+#
+#  Lives on the app server at /etc/uorghub-backup/<instance>.conf (install.sh
+#  creates it from this file). It is sourced by bash: KEY=value, no spaces
+#  around '=', quote values containing spaces.
+#
+#  After changing BACKUP_TIME or BACKUP_TZ, re-run:  sudo deploy/backup/install.sh <instance>
+#  Every other setting takes effect on the next run.
+# =============================================================================
+
+# ── What to back up ──────────────────────────────────────────────────────────
+# The instance's deploy env file. DB_CONTAINER, DB_NAME and UPLOADS_VOLUME are
+# read from it; set any of them here to override.
+INSTANCE_ENV=/opt/orghub-source/deploy/instances/__INSTANCE__.env
+#DB_CONTAINER=
+#DB_NAME=
+#UPLOADS_VOLUME=
+DB_USER=postgres
+# Put a copy of INSTANCE_ENV (DB password, JWT_SECRET, SMS_CREDENTIAL_KEY) in each
+# archive. Without SMS_CREDENTIAL_KEY / JWT_SECRET a restored copy cannot decrypt
+# the stored SMS gateway credentials.
+INCLUDE_INSTANCE_ENV=true
+
+# ── When ─────────────────────────────────────────────────────────────────────
+# Daily at this time (24h HH:MM) in BACKUP_TZ. The time zone also names the archives.
+BACKUP_TIME=23:00
+BACKUP_TZ=Asia/Dhaka
+
+# ── Where, and for how long ──────────────────────────────────────────────────
+# Archives are written here first (and kept for LOCAL_RETENTION_DAYS).
+LOCAL_DIR=/var/backups/uorghub/__INSTANCE__
+LOCAL_RETENTION_DAYS=2
+
+# Off-site copy on the backup server.
+REMOTE_ENABLED=true
+REMOTE_HOST=217.216.112.54
+REMOTE_PORT=22
+REMOTE_USER=uorghub-backup
+REMOTE_DIR=/srv/backups/uorghub/__INSTANCE__
+SSH_KEY=/root/.ssh/uorghub_backup_ed25519
+UPLOAD_RETRIES=3
+
+# Archives older than this many days are deleted from the backup server after
+# each successful run. 7 = one week: the last 7 nightly backups are kept.
+RETENTION_DAYS=7
+
+# ── Monitoring (optional) ────────────────────────────────────────────────────
+# Pinged after every successful backup, e.g. an Uptime Kuma "Push" monitor URL
+# (heartbeat interval ~25h) so you are alerted when a night's backup is missed.
+HEALTHCHECK_URL=

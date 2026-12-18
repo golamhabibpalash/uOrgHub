@@ -96,6 +96,12 @@ the main instance. New instances reuse the installed Docker/nginx; you only add
 an nginx site pointing `https://<domain>` → `127.0.0.1:<WEB_PORT>` and issue a
 cert with `certbot --nginx -d <domain>`.
 
+## Backups
+
+Each instance's database and uploads are backed up nightly to a separate backup
+server, with history and 7-day retention. Setup, settings and restore are
+described in [`backup/README.md`](backup/README.md).
+
 ## Superseded files
 
 Once every instance deploys through `deploy.sh`, these are no longer used and

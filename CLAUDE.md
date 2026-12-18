@@ -67,6 +67,10 @@ query handlers sort via the `ApplySorting()` extension (same folder) instead of 
 isn't unique (dates, statuses), use the tie-break overload `ApplySorting(sortBy, desc, x => x.Id)`
 so paging is stable — chaining `.OrderBy(tie).ApplySorting(...)` does *not* work (the later
 `OrderBy` replaces the earlier one and the tie-break silently vanishes from the SQL).
+A sort key (or `ApplyFilters` key) that isn't a property of the queried type is **silently
+ignored**, not an error. So when a grid column's `key` is a DTO field rather than an entity
+property (e.g. `vendorName` over `Vendor.Name`), pass the `propertyMappings` dictionary to
+`ApplySorting`. Otherwise clicking that column header does nothing.
 
 Request flow: **Controller → MediatR `_mediator.Send(command/query)` → Handler → Repository → `AppDbContext`.**
 
@@ -256,5 +260,8 @@ so `dotnet ef` must be the globally installed `dotnet-ef` tool (8.x, to match EF
   that branch **from GitHub** into the server's checkout, so a deploy ships only what is pushed —
   a local-only commit silently redeploys the previous code. The frontend bakes
   `VITE_API_URL` in at build time, so each deployed instance needs its own web image tag.
+  Nightly backups (DB + uploads volume → backup server, 7-day retention) are
+  `deploy/backup/` (installed to `/opt/uorghub-backup` and run by a systemd timer, not from the
+  checkout; see its README).
   `scripts/deploy.sh` is only the one-time server bootstrap; `scripts/update.sh` and root
   `docker-compose.prod.yml` are superseded by `deploy/` — don't extend them.
