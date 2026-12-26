@@ -125,7 +125,11 @@ builder.Services.AddScoped<IMenuService, MenuService>();
 // Controllers
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Stored times are UTC; send them marked as such so browsers show local time correctly.
+        options.JsonSerializerOptions.Converters.Add(new uOrgHub.Shared.Json.UtcDateTimeJsonConverter());
+    });
 
 // Model binding / validation failures return ApiResponse<T> like every other endpoint, and name
 // the offending field. Without this the framework answers a malformed body with the useless

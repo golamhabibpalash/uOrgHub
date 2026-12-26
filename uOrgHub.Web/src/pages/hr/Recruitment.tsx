@@ -62,7 +62,12 @@ export default function Recruitment() {
   const postingMutation = useMutation({ mutationFn: () => createJobPosting(postingForm), onSuccess: () => { qc.invalidateQueries({ queryKey: ["job-postings"] }); setModal(false); } });
   const candidateMutation = useMutation({ mutationFn: () => createCandidate(candidateForm), onSuccess: () => { qc.invalidateQueries({ queryKey: ["candidates"] }); setModal(false); } });
   const appMutation = useMutation({ mutationFn: () => createApplication(appForm), onSuccess: () => { qc.invalidateQueries({ queryKey: ["applications"] }); setModal(false); } });
-  const interviewMutation = useMutation({ mutationFn: () => createInterview(interviewForm), onSuccess: () => { qc.invalidateQueries({ queryKey: ["interviews"] }); setModal(false); } });
+  const interviewMutation = useMutation({ mutationFn: () => createInterview({
+    ...interviewForm,
+    // The picker gives local wall-clock time ("2026-12-26T15:00"); the API stores UTC like every
+    // other timestamp, so convert before sending or it is shown six hours late.
+    scheduledAt: interviewForm.scheduledAt ? new Date(interviewForm.scheduledAt).toISOString() : interviewForm.scheduledAt,
+  }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["interviews"] }); setModal(false); } });
 
   function openModal(tab: typeof activeTab) {
     setActiveTab(tab);
